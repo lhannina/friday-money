@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="House Plan">
+<meta name="theme-color" content="#0E6656">
+<title>House Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one working column for the Friday checklist, a sticky "what to do next" panel pinned top-right (top on phones). */
+:root{
+  --bg:#EEF2F1; --surface:#FFFFFF; --surface-2:#F6F8F7; --ink:#13211D; --muted:#5A6A65; --line:#D8E0DD;
+  --accent:#0E6656; --accent-ink:#FFFFFF; --accent-soft:#DCEEE8;
+  --warn:#A34E07; --warn-soft:#FBEBD8; --bad:#B3261E; --bad-soft:#FBE4E2; --good:#1D7339; --good-soft:#E1F2E5;
+  --seg-paid:#2E5B88; --seg-due:#8FB0D3; --seg-hold:#7D5FB5; --seg-capx:#C47D22; --seg-fund:#0E8A6C; --seg-left:#C9D3CF;
+  --display:"Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1B2723; --ink:#E6EEEB; --muted:#9AAAA4; --line:#2A3833;
+  --accent:#43B89F; --accent-ink:#06231C; --accent-soft:#16352E;
+  --warn:#F0A55C; --warn-soft:#3A2A16; --bad:#F2867E; --bad-soft:#3B1D1B; --good:#71CF8E; --good-soft:#173322;
+  --seg-paid:#6B9BD0; --seg-due:#36506D; --seg-hold:#A88BE0; --seg-capx:#E2A24F; --seg-fund:#3FC39E; --seg-left:#34433E;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1B2723; --ink:#E6EEEB; --muted:#9AAAA4; --line:#2A3833;
+  --accent:#43B89F; --accent-ink:#06231C; --accent-soft:#16352E;
+  --warn:#F0A55C; --warn-soft:#3A2A16; --bad:#F2867E; --bad-soft:#3B1D1B; --good:#71CF8E; --good-soft:#173322;
+  --seg-paid:#6B9BD0; --seg-due:#36506D; --seg-hold:#A88BE0; --seg-capx:#E2A24F; --seg-fund:#3FC39E; --seg-left:#34433E;
+  color-scheme:dark;}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+body{margin:0;font-size:14px;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1160px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.65rem}
+h2{font-size:1.15rem}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input{font:inherit;color:var(--ink)}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tab{border:0;background:transparent;color:var(--muted);padding:7px 14px;border-radius:999px;font-weight:600}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.status{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.status.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+
+.howto{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px}
+.howto summary{padding:12px 16px;font-weight:600;cursor:pointer}
+.howto ol{margin:0;padding:0 18px 14px 36px;display:grid;gap:4px}
+
+/* week navigator */
+.weeknav{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.arrow{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.1rem}
+.weektitle{display:flex;flex-direction:column}
+.weektitle .d{font-family:var(--display);font-size:1.35rem;font-weight:700}
+.today-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:600}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+.chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left}
+.chip .who{font-size:.72rem;color:var(--muted)}
+.chip .dt{font-weight:700}
+.chip .dot{font-size:.72rem;font-weight:600}
+.chip.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.chip.bonus{background:var(--good-soft)}
+.dot.done{color:var(--good)} .dot.part{color:var(--warn)} .dot.none{color:var(--muted)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);order:2}
+.main{order:1;display:grid;gap:16px;min-width:0}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}.side{position:static;order:0}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.step{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.stepn{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.82rem}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.money-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.money-in{grid-template-columns:minmax(0,1fr)}}
+.tile{background:var(--surface-2);border-radius:10px;padding:10px 12px;min-width:0}
+.tile .v{font-family:var(--mono);font-size:1.15rem;font-weight:600}
+.field{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:150px}
+.field span{color:var(--muted)}
+.field input{border:0;background:transparent;width:100%;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;outline:none;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field.big{max-width:none}
+
+/* money bar */
+.bar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--seg-left);margin:10px 0 8px}
+.bar div{height:100%;transition:width .25s ease}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* bills */
+.bill{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.bill:first-child{border-top:0}
+.bill input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.bill .nm{font-weight:600}
+.bill .due{font-size:.8rem;color:var(--muted)}
+.bill.paid .nm{color:var(--muted);text-decoration:line-through}
+.pill{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.pill.card{background:var(--accent-soft);color:var(--accent)}
+.pill.soon{background:var(--warn-soft);color:var(--warn)}
+.empty{padding:14px;border-radius:10px;background:var(--good-soft);color:var(--good);font-weight:600}
+
+/* suggestions panel */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.panel-head{padding:14px 16px;background:var(--accent);color:var(--accent-ink)}
+.panel-head .label{color:inherit;opacity:.85}
+.panel-head .left{font-family:var(--mono);font-size:2rem;font-weight:600;line-height:1.1}
+.panel-head.short{background:var(--bad);color:#fff}
+.sugg{list-style:none;margin:0;padding:6px 16px 12px;display:grid}
+.sugg li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.sugg li:first-child{border-top:0}
+.sugg .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;background:var(--surface-2);color:var(--muted)}
+.sugg li.done .ic{background:var(--good-soft);color:var(--good)}
+.sugg li.warn .ic{background:var(--warn-soft);color:var(--warn)}
+.sugg li.bad .ic{background:var(--bad-soft);color:var(--bad)}
+.sugg b{font-weight:700}
+.sugg .sub{font-size:.82rem;color:var(--muted);margin-top:2px}
+.use{margin-top:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:4px 10px;font-size:.8rem;font-weight:700}
+.use:hover{background:var(--accent-soft)}
+.deadline{margin:0 16px 14px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.85rem}
+.deadline.soon{background:var(--warn-soft);color:var(--warn)}
+
+/* spending meter */
+.meter{height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.meter div{height:100%;background:var(--accent);transition:width .25s}
+.meter.over div{background:var(--bad)}
+
+/* goals */
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.goals{grid-template-columns:minmax(0,1fr)}}
+select.txt{font:inherit;color:var(--ink)}
+.bankbox{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:10px;background:var(--accent-soft);margin-bottom:12px}
+.bankbox .field{max-width:170px;background:var(--surface)}
+.capbox{margin-top:12px;padding:12px;border-radius:10px;background:var(--surface-2);display:grid;gap:6px;font-size:.88rem}
+.capbox .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pacebar{position:relative;height:10px;border-radius:6px;background:var(--surface-2);margin:12px 0 6px}
+.pacebar div{height:100%;border-radius:6px;background:var(--seg-capx);transition:width .25s}
+.pacebar div.over{background:var(--bad)}
+.pacebar i{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink);border-radius:1px}
+.dti-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
+@media (max-width:760px){.dti-grid{grid-template-columns:minmax(0,1fr)}}
+.dti-inputs{display:grid;gap:10px;align-content:start}
+.dti-inputs label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+.dti-inputs .field{max-width:none}
+.ratio{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.ratio:first-child{border-top:0;padding-top:0}
+.ratio .scale{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--good-soft) 0 72%,var(--warn-soft) 72% 86%,var(--bad-soft) 86% 100%)}
+.ratio .scale i{position:absolute;top:-3px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.dlist{display:grid;gap:2px;font-size:.85rem;margin-top:6px}
+.dlist div{display:flex;justify-content:space-between;gap:10px}
+.goal{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.goal:first-of-type{border-top:0}
+.goal .gh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.gbar{height:12px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+.gbar div{height:100%;background:var(--accent);transition:width .3s}
+.gmeta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.order{counter-reset:o;list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center}
+.order li::before{counter-increment:o;content:counter(o);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.8rem}
+.order .st{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px}
+.st.now{background:var(--accent);color:var(--accent-ink)} .st.next{background:var(--surface-2);color:var(--muted)} .st.done{background:var(--good-soft);color:var(--good)}
+.bal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.bal-grid label{display:grid;gap:4px;font-size:.82rem;font-weight:600}
+.bal-grid .field{max-width:none}
+.saved{font-size:.78rem;color:var(--muted)}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.set-grid label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+.set-grid .field{max-width:none}
+.txt{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface)}
+textarea.txt{width:100%;min-height:54px;resize:vertical;font:inherit;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.gate{max-width:420px;margin:8vh auto 0;display:grid;gap:14px}
+.gate .card{display:grid;gap:12px}
+.gate label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+.gate input.txt{font-size:1rem;padding:10px 12px}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:11px 16px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.err{color:var(--bad);font-size:.88rem;min-height:1.2em}
+.signout{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap" id="gateWrap">
+  <div class="gate" id="login" hidden>
+    <div><h1>House Plan</h1><div class="muted">Sign in with the same login as the Friday Money Planner.</div></div>
+    <form class="card" id="loginForm">
+      <label for="email">Email<input class="txt" id="email" type="email" autocomplete="username" required></label>
+      <label for="pw">Password<input class="txt" id="pw" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit" id="loginBtn">Sign in</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+  <div class="gate" id="setup" hidden>
+    <div><h1>Set up the House Plan</h1><div class="muted">One-time step. Choose the house-plan setup file. The original planner's data isn't touched.</div></div>
+    <div class="card">
+      <label for="setupFile">Setup file<input id="setupFile" type="file" accept=".json,application/json,text/plain"></label>
+      <label for="setupText">Or paste the setup text<textarea class="txt" id="setupText" style="min-height:120px;font-family:var(--mono);font-size:.8rem"></textarea></label>
+      <button class="btn" id="setupBtn" type="button">Start</button>
+      <div class="err" id="setupErr"></div>
+    </div>
+  </div>
+  <div class="gate" id="loading"><div class="muted">Loading…</div></div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div>
+      <h1>House Plan</h1>
+      <div class="muted" id="subtitle">Every bill on time, every Friday. Everything extra goes toward the house.</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="status" id="syncStatus">Connecting…</span>
+      <button class="signout" id="signOut" type="button">Sign out</button>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-week" aria-selected="true" data-view="week">This Friday</button>
+        <button class="tab" role="tab" id="tab-house" aria-selected="false" data-view="house">House</button>
+        <button class="tab" role="tab" id="tab-settings" aria-selected="false" data-view="settings">Bills &amp; settings</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="view-week">
+    <div class="weeknav">
+      <button class="arrow" id="prevWk" aria-label="Previous Friday">‹</button>
+      <div class="weektitle"><span class="label" id="wkWho">This week</span><span class="d" id="wkDate"></span></div>
+      <button class="arrow" id="nextWk" aria-label="Next Friday">›</button>
+      <button class="today-btn" id="todayWk">This Friday</button>
+    </div>
+    <div class="strip" id="strip" aria-label="Fridays this month"></div>
+
+    <div class="grid">
+      <aside class="side" aria-label="What to do next">
+        <div class="panel">
+          <div class="panel-head" id="panelHead">
+            <div class="label">Left after bills</div>
+            <div class="left" id="leftBig">$0</div>
+            <div id="leftNote" style="font-size:.85rem;opacity:.9">after bills and what next Friday needs</div>
+          </div>
+          <ol class="sugg" id="sugg"></ol>
+          <div class="deadline" id="houseMini"></div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <div class="card">
+          <div class="step"><span class="stepn">1</span><h2>Money in</h2></div>
+          <div class="bankbox" id="bankBox">
+            <div style="min-width:0;flex:1"><div class="label">In the shared account (estimated)</div><div class="muted" style="font-size:.8rem" id="bankAsOf"></div></div>
+            <div class="num" style="font-size:1.6rem;font-weight:600" id="bankNow">—</div>
+          </div>
+          <div class="money-in">
+            <div class="tile"><div class="label">Expected check</div><div class="v" id="expected">$0</div></div>
+            <div class="tile"><div class="label">Actually received</div>
+              <div class="field big" style="margin-top:4px"><span>$</span><input id="received" inputmode="decimal" placeholder="0" aria-label="Actually received"></div></div>
+            <div class="tile"><div class="label" id="carryLabel">Left from last Friday</div><div class="v" id="carryIn">$0</div><div class="muted" style="font-size:.75rem" id="carryNote"></div></div>
+          </div>
+          <div class="bar" id="bar" aria-hidden="true"></div>
+          <div class="legend">
+            <span><i style="background:var(--seg-paid)"></i>Bills paid</span>
+            <span><i style="background:var(--seg-due)"></i>Bills to pay</span>
+            <span><i style="background:var(--seg-hold)"></i>Leave for next Friday</span>
+            <span><i style="background:var(--seg-capx)"></i><span class="lblMain">Everyday card</span></span>
+            <span><i style="background:var(--seg-fund)"></i>House Fund</span>
+            <span><i style="background:var(--seg-left)"></i>Not assigned yet</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="step"><span class="stepn">2</span><h2>Bills to pay this Friday</h2><span class="muted num" id="billsSum" style="margin-left:auto"></span></div>
+          <div class="muted" style="font-size:.82rem;margin:-6px 0 6px">Each bill shows up on the last Friday at least 2 days before it's due.</div>
+          <div id="bills"></div>
+        </div>
+
+        <div class="card" id="spendCard">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><div><h2><span class="lblMain">Everyday card</span> spending</h2><div class="muted" style="font-size:.85rem" id="spMonth"></div></div><span class="pill card" id="spDays" style="margin:0"></span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-top:10px;flex-wrap:wrap">
+            <div><div class="num" style="font-size:2rem;font-weight:600;line-height:1.1" id="spRemain">$0</div><div class="muted" style="font-size:.85rem">Left to spend this month</div></div>
+            <div style="text-align:right"><div class="label" id="spWeekLbl">Spent this week</div><div class="field" style="margin-top:4px"><span>$</span><input id="spSpent" inputmode="decimal" placeholder="this week" aria-label="Spent on the everyday card this week"></div><div class="muted" style="font-size:.78rem;margin-top:4px" id="spMonthTot"></div></div>
+          </div>
+          <div class="pacebar"><div id="spFill"></div><i id="spPace"></i></div>
+          <div style="display:flex;justify-content:space-between;font-size:.82rem" class="muted"><span id="spPaceTxt"></span><span>Budget <b class="num" id="spBudget"></b></span></div>
+          <div class="row" style="margin-top:10px"><b>Safe to spend today</b><span class="num" style="font-size:1.3rem;font-weight:600" id="spToday">$0</span></div>
+          <div class="muted" style="font-size:.8rem" id="spNote"></div>
+          <div class="capbox" id="capBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="step"><span class="stepn">3</span><h2>Where the rest went</h2></div>
+          <div class="row"><div><b>Leave for next Friday</b><div class="muted" style="font-size:.82rem" id="holdWhy"></div></div><span class="num" id="holdAmt" style="font-weight:600"></span></div>
+          <div class="row"><div><b>Extra paid to <span class="lblMain">everyday card</span> (toward $0)</b><div class="muted" style="font-size:.82rem" id="capxMonth"></div></div>
+            <div class="field"><span>$</span><input id="capx" inputmode="decimal" placeholder="0" aria-label="Paid to everyday card"></div></div>
+          <div class="row"><div><b>Moved to House Fund</b><div class="muted" style="font-size:.82rem">From the shared account to savings, for closing costs, down payment and reserves.</div></div>
+            <div class="field"><span>$</span><input id="save" inputmode="decimal" placeholder="0" aria-label="Moved to House Fund"></div></div>
+          <div class="row"><div><b>Personal money added to the shared account</b><div class="muted" style="font-size:.82rem" id="persMonth"></div></div>
+            <div class="field"><span>$</span><input id="personal" inputmode="decimal" placeholder="0" aria-label="Personal money added"></div></div>
+          <label class="label" for="note" style="display:block;margin-top:14px">Notes for each other</label>
+          <textarea class="txt" id="note" placeholder="e.g. Paid one bill early"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-house" hidden>
+    <div class="goals">
+      <div class="card">
+        <h2 style="margin-bottom:4px">House Fund</h2>
+        <div class="muted" style="font-size:.85rem;margin-bottom:8px" id="houseSub"></div>
+        <div id="fundBox"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:4px">Credit card use</h2>
+        <div class="muted" style="font-size:.85rem;margin-bottom:8px">Lenders' credit scores drop when balances are high compared with limits. Under 30% is OK; under 10% is best.</div>
+        <div id="utilBox"></div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>Debt-to-income (DTI)</h2><span class="saved" id="dtiSaved"></span></div>
+        <div class="muted" style="font-size:.85rem;margin:4px 0 12px">Lenders divide your monthly debt payments by your monthly income <b>before taxes</b>. Debts come from your bill list (Bills &amp; settings marks which ones count). Childcare, utilities and phone don't count.</div>
+        <div class="dti-grid">
+          <div class="dti-inputs" id="dtiInputs"></div>
+          <div id="dtiOut"></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h2 style="margin-bottom:4px">Before you apply</h2>
+        <div class="muted" style="font-size:.85rem;margin-bottom:6px">Tick these off together. Saved for both of you.</div>
+        <div id="checklist"></div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>Cards: balances, limits and 0% deadlines</h2><span class="saved" id="cardSaved"></span></div>
+        <div class="muted" style="font-size:.85rem;margin:4px 0 10px">Update balances once a month. Add each card's limit to see your usage.</div>
+        <div id="cardTable" style="overflow-x:auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-settings" hidden>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>Bills</h2><span class="saved" id="billSaved"></span></div>
+      <div class="muted" style="font-size:.85rem;margin:4px 0 12px">Change an amount or due day, add a bill, or remove one that's paid off. Every Friday updates.</div>
+      <div id="billEditor" style="overflow-x:auto"></div>
+      <button class="btn ghost" id="addBill" type="button" style="margin-top:10px">+ Add a bill</button>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>Bank balance starting point</h2><span class="saved" id="anchorSaved"></span></div>
+      <div class="muted" style="font-size:.85rem;margin:4px 0 12px">Set this once, and again only if the planner drifts from your bank. Pick <b>Right now</b> and type what your bank shows today, or pick a Friday and type what it showed <b>before</b> that Friday's paycheck landed. From then on, the planner adds each paycheck and personal money, and subtracts every bill, card payment and House Fund move you enter.</div>
+      <div class="set-grid">
+        <label>Shared account balance<div class="field"><span>$</span><input id="anchorAmt" inputmode="decimal" placeholder="from your bank app"></div></label>
+        <label>As of<select class="txt" id="anchorFri"></select></label>
+      </div>
+      <div class="muted" style="font-size:.82rem;margin-top:10px" id="anchorNote"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2><span class="lblMain">Everyday card</span> balance starting point</h2><span class="saved" id="capSaved"></span></div>
+      <div class="muted" style="font-size:.85rem;margin:4px 0 12px">Type the card balance from the app, as of that Friday. From then on, the planner adds each week's spending and the card's monthly bills, and subtracts every payment you enter. The bill due each month is the minimum (a % of the balance plus a month of interest).</div>
+      <div class="set-grid">
+        <label>Card balance<div class="field"><span>$</span><input id="capAmt" inputmode="decimal" placeholder="from the app"></div></label>
+        <label>As of Friday<select class="txt" id="capFri"></select></label>
+        <label>Minimum payment (% of balance)<div class="field"><span>%</span><input id="capMin" inputmode="decimal"></div></label>
+        <label>Interest rate (APR)<div class="field"><span>%</span><input id="capApr" inputmode="decimal"></div></label>
+      </div>
+      <div class="muted" style="font-size:.82rem;margin-top:10px" id="capNote"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>Paychecks and goals</h2><span class="saved" id="setSaved"></span></div>
+      <div class="set-grid" id="setGrid" style="margin-top:12px"></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+"use strict";
+const FIRST_FRIDAY=new Date(2026,10,13), LAST_FRIDAY=new Date(2029,11,28), dayMs=86400000;
+const DEF={nameA:"Person A",nameB:"Person B",payA:0,payB:0,mainCard:"everyday card",mainApp:"card",mainDue:15,cap:0,capxBills:0,personalA:0,personalB:0,firstCarry:0,houseGoal:20000,houseStart:0,houseDate:"2027-06-30",ef:0,grossA:null,grossB:null,newPayment:null,keepCurrent:false,capxMinPct:1,capxApr:25};
+let S={...DEF}, BILLS=[], CARDS=[], CHECK=[], checks={};
+let weeks={}, capxCycles={}, bank={}, months={}, capStart={}, db=null, canWrite=true, loaded=false;
+const pendingTimers={}, writing={}, queued={};
+const fridays=[];
+for(let d=new Date(FIRST_FRIDAY),b=true;d<=LAST_FRIDAY;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7),b=!b)fridays.push({date:d,who:b?"B":"A"});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(n,c)=>{if(n==null||isNaN(n))return "$0";const neg=n<0,v=Math.abs(n);return (neg?"-$":"$")+v.toLocaleString("en-US",{minimumFractionDigits:c?2:0,maximumFractionDigits:c?2:0});};
+const num=v=>{if(v===""||v==null)return null;const n=parseFloat(String(v).replace(/[$,\s]/g,""));return isNaN(n)?null:n;};
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parseDate=s=>{if(!s)return null;const [y,m,d]=String(s).split("-").map(Number);return new Date(y,m-1,d);};
+const sameMonth=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth();
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate());};
+const md=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const wmd=d=>d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const nm=w=>w==="A"?S.nameA:S.nameB;
+const pay=w=>+(w==="A"?S.payA:S.payB)||0;
+const MC=()=>esc(S.mainCard);
+const TMC=()=>/^[A-Z]/.test(S.mainCard)?MC():"the "+MC();
+function defaultIdx(){const t=today();let i=0;fridays.forEach((f,j)=>{if(f.date<=t)i=j;});return i;}
+let idx=defaultIdx();
+function dueIn(y,m,day){return new Date(y,m,Math.min(day,new Date(y,m+1,0).getDate()));}
+
+// ---------- schedule: each bill lands on the last Friday at least 2 days before it's due ----------
+let SCHED=[];
+function capxBill(){return {id:"capx",n:S.mainCard,a:0,freq:"monthly",day:+S.mainDue||15,tag:"card",capx:true};}
+function capxCard(){return CARDS.find(k=>(k.n||"").toLowerCase()===(S.mainCard||"").toLowerCase());}
+function capIdx(){const a=num(capStart.amount);if(a==null||!capStart.friday)return null;const k=fridays.findIndex(f=>key(f.date)===capStart.friday);return k<0?null:k;}
+function firstFriOfMonth(j){return j>0&&!sameMonth(fridays[j].date,fridays[j-1].date);}
+function capBillPaid(j){const p=((weeks[key(fridays[j].date)]||{}).paid||{}).capx;return typeof p==="number"?p:0;}
+function capWeekNet(j){const w=weeks[key(fridays[j].date)]||{};return (num(w.spend)||0)-(num(w.capx)||0)-capBillPaid(j);}
+function capBalStart(i){const a=capIdx();if(a==null||i<a)return null;let b=num(capStart.amount);for(let j=a;j<i;j++){b+=capWeekNet(j);if(j>a&&firstFriOfMonth(j))b+=+S.capxBills||0;}if(i>a&&firstFriOfMonth(i))b+=+S.capxBills||0;return b;}
+function capBalEnd(i){const b=capBalStart(i);return b==null?null:b+capWeekNet(i);}
+function minPay(b){return b>0?Math.ceil(b*((+S.capxMinPct||0)/100+(+S.capxApr||0)/1200)):0;}
+function amtOf(x){if(!x.b.capx)return +x.b.a||0;const st=num((capxCycles[key(x.due)]||{}).statement);if(st!=null)return st;const b=capBalStart(x.i);if(b!=null)return minPay(b);const cb=capxCard(),bal=cb?num(cb.bal):null;return minPay(bal!=null?bal:(+S.cap||0));}
+function capPlan(i){// extra needed to bring the card to $0 by its next due date, spread over the Fridays left
+  const bal=capBalEnd(i);if(bal==null)return null;let k=i;while(k<fridays.length&&!billsFor(k).some(x=>x.b.capx))k++;
+  const x=k<fridays.length?billsFor(k).find(y=>y.b.capx):null;const minLeft=x&&!(((weeks[key(fridays[k].date)]||{}).paid||{}).capx!=null)?amtOf(x):0;
+  const extra=Math.max(0,bal-minLeft),fr=Math.max(1,k-i+1);return {bal,due:x?x.due:null,minLeft,extra,per:extra/fr,fridays:fr,payIdx:k};}
+function buildSchedule(){
+  SCHED=fridays.map(()=>[]);
+  const first=FIRST_FRIDAY.getTime();
+  [...BILLS,capxBill()].forEach(b=>{
+    if(b.freq==="weekly"){fridays.forEach((f,i)=>SCHED[i].push({b,due:f.date,i}));return;}
+    const day=+b.day||1;
+    for(let y=2026,m=10;y<2030;m++){if(m>11){m=0;y++;}if(y>=2030)break;
+      const due=dueIn(y,m,day), pd=due.getTime()-2*dayMs, k=Math.floor((pd-first)/(7*dayMs)+1e-9);
+      if(k>=0&&k<fridays.length)SCHED[k].push({b,due,i:k});}
+  });
+  SCHED.forEach(l=>l.sort((x,y)=>x.due-y.due));
+}
+const billsFor=i=>SCHED[i]||[];
+const billTotal=i=>billsFor(i).reduce((s,x)=>s+amtOf(x),0);
+function holdFor(i,depth){depth=depth||0;const n=fridays[i+1];if(!n||depth>6)return 0;const need=billTotal(i+1)+holdFor(i+1,depth+1)-pay(n.who);return need>0?Math.ceil(need/10)*10:0;}
+const wk=i=>weeks[key(fridays[i].date)]||{};
+function monthSum(i,field,who,except){const d=fridays[i].date;let s=0;fridays.forEach((f,j)=>{if(j===except||!sameMonth(f.date,d)||(who&&f.who!==who))return;s+=num((weeks[key(f.date)]||{})[field])||0;});return s;}
+// everyday card statement cycle
+function cycleDue(fri){const D=+S.mainDue||15;let d=dueIn(fri.getFullYear(),fri.getMonth(),D);if(d.getTime()-2*dayMs<fri.getTime())d=dueIn(fri.getFullYear(),fri.getMonth()+1,D);return d;}
+function prevDue(due){return dueIn(due.getFullYear(),due.getMonth()-1,+S.mainDue||15);}
+function cyclePaid(due,except){const pd=prevDue(due);let s=0;fridays.forEach((f,j)=>{if(j!==except&&f.date>pd&&f.date<=due)s+=num((weeks[key(f.date)]||{}).capx)||0;});return s;}
+function curIdx(){return defaultIdx();}
+function anchorIdx(){const a=num(bank.amount);if(a==null)return null;let k=bank.friday?fridays.findIndex(f=>key(f.date)===bank.friday):-1;
+  if(k<0&&bank.at){const t=new Date(bank.at);k=0;fridays.forEach((f,j)=>{if(f.date<=t)k=j;});}return k<0?null:k;}
+function recvOf(j){const w=weeks[key(fridays[j].date)]||{},r=num(w.received);return r!=null?r:0;}
+function weekNet(j){const w=weeks[key(fridays[j].date)]||{},paid=w.paid||{};let bp=0;billsFor(j).forEach(x=>{const p=paid[x.b.id];if(p!=null&&p!==false)bp+=(typeof p==="number"?p:amtOf(x));});
+  return recvOf(j)+(num(w.personal)||0)-bp-(num(w.capx)||0)-(num(w.save)||0);}
+function startBal(i){const a=anchorIdx();if(a==null||i<a||i>curIdx())return null;let b=num(bank.amount)-(bank.mode==="now"?(num(bank.base)||0):0);for(let j=a;j<i;j++)b+=weekNet(j);return b;}
+function unpaidBefore(i){const a=anchorIdx();if(a==null)return [];const out=[];for(let j=a;j<i;j++){const w=weeks[key(fridays[j].date)]||{},paid=w.paid||{};billsFor(j).forEach(x=>{const p=paid[x.b.id];if(p==null||p===false)out.push(x);});}return out;}
+function hasActual(w){return !!w&&(w.received!=null||w.capx!=null||w.save!=null||(w.paid&&Object.keys(w.paid).length>0));}
+function carryFrom(j){const sb=startBal(j+1);if(sb!=null)return {v:sb,actual:true};const w=weeks[key(fridays[j].date)];if(!hasActual(w))return {v:holdFor(j),actual:false};const c=compute(j);return {v:Math.round((c.left+c.hold)*100)/100,actual:true};}
+function compute(i){
+  const f=fridays[i], w=wk(i), list=billsFor(i), paid=w.paid||{};
+  const expected=pay(f.who), rec=num(w.received), received=rec==null?expected:rec;
+  const sb=startBal(i); const recUsed=sb!=null?(rec==null?0:rec):received;
+  const cf=sb!=null?{v:sb,actual:true,bank:true}:(i>0?carryFrom(i-1):{v:+S.firstCarry||0,actual:false,first:true});
+  const available=recUsed+cf.v+(sb!=null?(num(w.personal)||0):0);
+  let billsPaid=0,billsDue=0;const unpaid=[];
+  list.forEach(x=>{const p=paid[x.b.id];if(p!=null&&p!==false)billsPaid+=(typeof p==="number"?p:amtOf(x));else{billsDue+=amtOf(x);unpaid.push(x);}});
+  const hold=holdFor(i), capx=num(w.capx)||0, save=num(w.save)||0;
+  const left=available-billsPaid-billsDue-hold-capx-save;
+  const inBankPlan=available-billsPaid-capx-save;
+  return {f,w,list,paid,expected,rec,available,carryIn:cf.v,carryActual:cf.actual,carryFirst:!!cf.first,carryBank:!!cf.bank,billsPaid,billsDue,unpaid,hold,capx,save,left,inBankPlan};
+}
+
+// ---------- week view ----------
+function setVal(id,v){const el=$(id);if(!el||document.activeElement===el)return;el.value=(v==null||v==="")?"":v;}
+function renderStrip(){
+  const d=fridays[idx].date,s=$("strip");s.innerHTML="";
+  fridays.forEach((f,j)=>{if(!sameMonth(f.date,d))return;
+    const c=compute(j),tot=c.list.length,done=tot-c.unpaid.length;
+    const b=document.createElement("button");b.className="chip"+(j===idx?" sel":"");
+    const st=tot===0?'<span class="dot none">No bills</span>':(done===tot?'<span class="dot done">✓ All paid</span>':(done>0?`<span class="dot part">${done} of ${tot} paid</span>`:`<span class="dot none">${tot} bills</span>`));
+    b.innerHTML=`<span class="who">${esc(nm(f.who))}</span><span class="dt">${md(f.date)}</span>${st}`;
+    b.onclick=()=>{idx=j;renderWeek();};s.appendChild(b);});
+}
+function renderBills(c){
+  const box=$("bills");box.innerHTML="";
+  if(!c.list.length){const n=document.createElement("div");n.className="empty";n.style.marginTop="6px";n.textContent="No bills this Friday.";box.appendChild(n);return;}
+  c.list.forEach(x=>{const b=x.b,p=c.paid[b.id],isPaid=p!=null&&p!==false,daysTo=Math.round((x.due-today())/dayMs);
+    const row=document.createElement("div");row.className="bill"+(isPaid?" paid":"");const cid="b_"+b.id;
+    row.innerHTML=`<input type="checkbox" id="${cid}" ${isPaid?"checked":""} ${canWrite?"":"disabled"} aria-label="Paid ${esc(b.n)}">
+      <label for="${cid}" style="min-width:0;cursor:pointer"><div class="nm">${esc(b.n)}${b.tag==="card"?'<span class="pill card">card minimum</span>':""}${b.freq==="weekly"?'<span class="pill card">every Friday</span>':""}${!isPaid&&daysTo>=0&&daysTo<=3?'<span class="pill soon">due soon</span>':""}${!isPaid&&daysTo<0?'<span class="pill soon">past due date</span>':""}</div>
+      <div class="due">Due ${wmd(x.due)}${b.capx&&!isPaid?(num((capxCycles[key(x.due)]||{}).statement)!=null?" · amount you typed":(capBalStart(x.i)!=null?` · minimum on a ${fmt(capBalStart(x.i))} balance`:" · estimate. Set the card balance in Bills & settings")):""}</div></label>
+      <div class="field" style="max-width:120px"><span>$</span><input inputmode="decimal" value="${isPaid&&typeof p==="number"?p:(b.capx?Math.round(amtOf(x)*100)/100:b.a)}" aria-label="${esc(b.n)} amount" ${canWrite?"":"disabled"}></div>`;
+    const cb=row.querySelector("input[type=checkbox]"),amt=row.querySelector(".field input");
+    cb.onchange=()=>{const w=ensure();w.paid={...(w.paid||{})};if(cb.checked)w.paid[b.id]=num(amt.value)??amtOf(x);else delete w.paid[b.id];save(true);renderWeek();};
+    amt.oninput=()=>{const w=ensure();if(w.paid&&w.paid[b.id]!=null){w.paid={...w.paid,[b.id]:num(amt.value)??0};save();refresh();}
+      else if(b.capx){const ck=key(x.due);capxCycles[ck]={...(capxCycles[ck]||{}),statement:num(amt.value)};saveDoc("v2capx/"+ck,()=>({...capxCycles[ck],updatedAt:new Date().toISOString()}));refresh();}};
+    box.appendChild(row);});
+}
+function renderWeek(){
+  if(!loaded)return;
+  const c=compute(idx),f=c.f;
+  $("wkDate").textContent=f.date.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+  $("wkWho").textContent=nm(f.who)+"'s check";
+  $("prevWk").disabled=idx===0;$("nextWk").disabled=idx===fridays.length-1;
+  $("expected").textContent=fmt(c.expected);
+  setVal("received",c.rec);setVal("capx",c.w.capx);setVal("save",c.w.save);setVal("personal",c.w.personal);setVal("note",c.w.note||"");
+  ["received","capx","save","personal","note"].forEach(id=>$(id).disabled=!canWrite);
+  renderBills(c);renderStrip();refresh();
+}
+function renderBank(c){
+  const a=anchorIdx(),box=$("bankBox");
+  if(a==null){$("bankNow").textContent="—";$("bankAsOf").innerHTML=`Set your bank balance once in <b>Bills &amp; settings</b>, and this will track your real account.`;return;}
+  if(c.carryBank){const now=c.inBankPlan;$("bankNow").textContent=fmt(now);
+    const ub=unpaidBefore(idx);
+    $("bankAsOf").innerHTML=`${bank.mode==="now"?`Matched to your bank (${fmt(num(bank.amount))}) on ${bank.setAt?md(new Date(bank.setAt)):md(fridays[a].date)}`:`Started from ${fmt(num(bank.amount))} before the ${md(fridays[a].date)} paycheck`}, plus paychecks and personal money, minus bills, card payments and House Fund moves entered since.${c.rec==null?` <b>This Friday's check isn't added yet.</b> Type it in "Actually received" once it lands.`:""}${ub.length?` <b>${ub.length} bill${ub.length>1?"s":""} from earlier Fridays ${ub.length>1?"aren't":"isn't"} checked off</b>, so ${ub.length>1?"they're":"it's"} not subtracted.`:""} Doesn't match your bank? Correct it in Bills &amp; settings.`;}
+  else{$("bankNow").textContent="—";$("bankAsOf").textContent=idx<a?"This Friday is before your bank starting point.":"Future Friday. The running balance starts once this Friday arrives.";}
+}
+function anchorText(){const a=anchorIdx();if(a==null)return "Not set yet.";const t=bank.setAt?new Date(bank.setAt):null;
+  return (bank.mode==="now"?`Matched to ${fmt(num(bank.amount))} on ${t?md(t):md(fridays[a].date)} (counting everything entered up to then).`:`Tracking from ${fmt(num(bank.amount))} before the ${md(fridays[a].date)} paycheck.`)+` Estimated balance today: ${fmt(c0())}.`;}
+function buildAnchor(){
+  const sel=$("anchorFri"),ci=curIdx(),a=anchorIdx();sel.innerHTML="";
+  const on=document.createElement("option");on.value="now";on.textContent="Right now (today)";sel.appendChild(on);
+  for(let j=ci;j>=0;j--){const o=document.createElement("option");o.value=key(fridays[j].date);o.textContent=`Before the ${md(fridays[j].date)} paycheck (${nm(fridays[j].who)})`;sel.appendChild(o);}
+  sel.value=a==null||bank.mode==="now"?"now":key(fridays[a].date);
+  setVal("anchorAmt",bank.amount);$("anchorNote").textContent=anchorText();
+  const saveA=()=>{const v=num($("anchorAmt").value);
+    if(v==null)bank={};
+    else if(sel.value==="now"){const k=curIdx();bank={amount:v,friday:key(fridays[k].date),mode:"now",base:Math.round(weekNet(k)*100)/100,setAt:new Date().toISOString()};}
+    else bank={amount:v,friday:sel.value,mode:"before",setAt:new Date().toISOString()};
+    saveDoc("v2/bank",()=>({...bank}),$("anchorSaved"));clearTimeout(anT);anT=setTimeout(()=>{$("anchorNote").textContent=anchorText();renderWeek();},400);};
+  $("anchorAmt").oninput=saveA;sel.onchange=saveA;$("anchorAmt").disabled=!canWrite;sel.disabled=!canWrite;
+}
+function buildCapStart(){
+  const sel=$("capFri"),ci=curIdx(),a=capIdx();sel.innerHTML="";
+  for(let j=Math.max(0,ci-8);j<=ci;j++){const o=document.createElement("option");o.value=key(fridays[j].date);o.textContent=md(fridays[j].date);if((a!=null?a:ci)===j)o.selected=true;sel.appendChild(o);}
+  setVal("capAmt",capStart.amount);setVal("capMin",S.capxMinPct);setVal("capApr",S.capxApr);
+  const note=()=>{const k=capIdx();$("capNote").textContent=k!=null?`Tracking from ${fmt(num(capStart.amount),true)} as of ${md(fridays[k].date)}. Balance now: ${fmt(capBalEnd(curIdx()),true)}.`:"Not set yet.";};note();
+  const sv=()=>{const v=num($("capAmt").value);capStart=v==null?{}:{amount:v,friday:sel.value,setAt:new Date().toISOString()};saveDoc("v2/capxStart",()=>({...capStart}),$("capSaved"));clearTimeout(anT);anT=setTimeout(()=>{note();renderWeek();},400);};
+  $("capAmt").oninput=sv;sel.onchange=sv;
+  $("capMin").oninput=()=>{S.capxMinPct=num($("capMin").value)??1;saveConfig($("capSaved"));clearTimeout(anT);anT=setTimeout(()=>{note();renderWeek();},400);};
+  $("capApr").oninput=()=>{S.capxApr=num($("capApr").value)??25;saveConfig($("capSaved"));clearTimeout(anT);anT=setTimeout(()=>{note();renderWeek();},400);};
+  [$("capAmt"),sel,$("capMin"),$("capApr")].forEach(e=>e.disabled=!canWrite);
+}
+let anT;function c0(){const c=compute(curIdx());return c.inBankPlan;}
+function renderSpend(){
+  const now=today(),f=fridays[idx].date,ref=sameMonth(f,now)?now:new Date(f.getFullYear(),f.getMonth()+1,0);
+  const mk=ref.getFullYear()+"-"+String(ref.getMonth()+1).padStart(2,"0"),dim=new Date(ref.getFullYear(),ref.getMonth()+1,0).getDate();
+  let wsum=0,any=false;fridays.forEach(fr=>{if(fr.date.getFullYear()===ref.getFullYear()&&fr.date.getMonth()===ref.getMonth()){const v=num((weeks[key(fr.date)]||{}).spend);if(v!=null){wsum+=v;any=true;}}});
+  const legacy=num((months[mk]||{}).spent);if(legacy!=null){wsum+=legacy;any=true;}
+  const budget=Math.max(0,(+S.cap||0)-(+S.capxBills||0)),spent=any?wsum:null,sp=spent||0,remain=budget-sp;
+  const daysLeft=dim-ref.getDate()+1,pace=ref.getDate()/dim;
+  $("spMonth").textContent=ref.toLocaleDateString("en-US",{month:"long",year:"numeric"})+" · bills on the card already set aside";
+  $("spDays").textContent=sameMonth(f,now)?`${daysLeft} day${daysLeft>1?"s":""} left`:"month view";
+  $("spRemain").textContent=fmt(remain);$("spRemain").style.color=remain<0?"var(--bad)":"";
+  $("spBudget").textContent=fmt(budget);setVal("spSpent",wk(idx).spend);$("spSpent").disabled=!canWrite;
+  $("spWeekLbl").textContent=`Spent this week (${md(f)})`;$("spMonthTot").textContent=`${fmt(sp,true)} spent in ${ref.toLocaleDateString("en-US",{month:"long"})}${legacy?` (incl. ${fmt(legacy)} entered earlier)`:""}`;
+  const fill=$("spFill");fill.style.width=Math.min(100,budget?sp/budget*100:0)+"%";fill.className=sp>budget*pace+1?"over":"";
+  $("spPace").style.left=(pace*100)+"%";
+  const ideal=budget*pace;
+  $("spPaceTxt").textContent=spent==null?"Add what you spent each week":(sp<=ideal?`${fmt(ideal-sp)} under pace`:`${fmt(sp-ideal)} over pace`);
+  const td=remain>0?remain/daysLeft:0;$("spToday").textContent=fmt(td,true);
+  $("spNote").textContent=spent==null?"The line marks where spending should be by today.":(remain<=0?"Budget is used up. Anything more this month comes out of savings.":`${fmt(remain)} spread over ${daysLeft} day${daysLeft>1?"s":""}. The line marks where spending should be by today.`);
+  $("spSpent").oninput=()=>{const w=ensure(),v=num($("spSpent").value);if(v==null)delete w.spend;else w.spend=v;save();clearTimeout(spT);spT=setTimeout(refresh,300);};
+  const pl=capPlan(idx),cb=$("capBox");
+  if(!pl){cb.innerHTML=`Set the card's starting balance in <b>Bills &amp; settings</b> to track it and plan paying it to $0.`;}
+  else{const dd=pl.due?md(pl.due):"the due date";
+    cb.innerHTML=`<div class="r"><b>${MC()} balance now</b><b class="num">${fmt(pl.bal,true)}</b></div>
+      <div class="r"><span>Minimum due ${dd} (in your bills)</span><span class="num">${fmt(pl.minLeft)}</span></div>
+      <div class="r"><span>Extra to pay it to $0 by ${dd}</span><span class="num">${fmt(pl.extra)}</span></div>
+      <div class="r"><b>Set aside this Friday</b><b class="num">${fmt(pl.per)}</b></div>
+      <div class="muted" style="font-size:.78rem">${pl.fridays>1?`${fmt(pl.extra)} split over ${pl.fridays} Fridays. `:""}Updates as you add spending and payments.</div>`;}
+}
+let spT;
+function fundNow(){let s=+S.houseStart||0;Object.values(weeks).forEach(w=>{s+=(num(w.save)||0);});return s;}
+function refresh(){
+  if(!loaded)return;
+  const c=compute(idx),f=c.f;
+  $("carryIn").textContent=fmt(c.carryIn);
+  $("carryLabel").textContent=c.carryBank?"In the account before this check":"Left from last Friday";
+  $("carryNote").textContent=c.carryBank?"From the running bank balance":c.carryActual?(c.carryIn<0?`Last Friday went over by ${fmt(-c.carryIn)}`:"What's actually left from last Friday"):(c.carryFirst?"Starting amount":(c.carryIn>0?"Planned. Nothing entered for last Friday yet.":"Nothing entered for last Friday yet"));
+  const segs=[["paid",c.billsPaid],["due",c.billsDue],["hold",c.hold],["capx",c.capx],["fund",c.save]];
+  const total=Math.max(c.available,segs.reduce((s,x)=>s+x[1],0),1);
+  $("bar").innerHTML=segs.map(([k,v])=>v>0?`<div style="width:${(v/total*100).toFixed(2)}%;background:var(--seg-${k})"></div>`:"").join("");
+  $("billsSum").textContent=c.list.length?`${fmt(c.billsPaid+c.billsDue,true)} total · ${fmt(c.billsDue,true)} left`:"";
+  const nxt=fridays[idx+1];$("holdAmt").textContent=fmt(c.hold);
+  $("holdWhy").textContent=nxt?(c.hold>0?`${md(nxt.date)} is ${nm(nxt.who)}'s ${fmt(pay(nxt.who))} check, but it has ${fmt(billTotal(idx+1)+holdFor(idx+1))} to cover.`:`${md(nxt.date)}: ${nm(nxt.who)}'s check covers its own bills.`):"";
+  renderBank(c);renderSpend();
+  $("capxMonth").textContent=`Payments beyond the minimum. ${fmt(monthSum(idx,"capx"))} extra paid this month.`;
+  const pA=+S.personalA||0,pB=+S.personalB||0;
+  $("persMonth").textContent=`${fmt(monthSum(idx,"personal"))} of ${fmt(pA+pB)} this month (${S.nameA} ${fmt(pA)}, ${S.nameB} ${fmt(pB)})`;
+  renderSuggestions(c);
+}
+function renderSuggestions(c){
+  const f=c.f,items=[];
+  const bk=c.carryBank;
+  const due0=cycleDue(f.date),st0=num((capxCycles[key(due0)]||{}).statement);
+  const stmtLeftNow=0;
+  const realLeft=bk?c.left-stmtLeftNow:null;
+  const shown=bk?realLeft:c.left;
+  $("leftBig").textContent=fmt(shown);$("panelHead").classList.toggle("short",shown<-0.5);
+  document.querySelector("#panelHead .label").textContent=bk?"Actually left after bills":"Left after bills (planned)";
+  $("leftNote").textContent=bk?`Account ${fmt(c.inBankPlan)} − bills still due ${fmt(c.billsDue)}${stmtLeftNow?` − ${S.mainCard} still owed ${fmt(stmtLeftNow)}`:""} − next Friday ${fmt(c.hold)}`:(shown<-0.5?"short this Friday":(anchorIdx()!=null&&idx>curIdx()?"Future Friday, based on expected amounts.":"Based on expected amounts. Set your bank starting point in Bills & settings for the real number."));
+  if(bk){const ub=unpaidBefore(idx),ubT=ub.reduce((t,x)=>t+amtOf(x),0),planned=idx>0?holdFor(idx-1):0,diff=c.carryIn-planned-ubT;
+    if(ub.length)items.push({cls:"warn",ic:"?",h:`<b>${ub.length} bill${ub.length>1?"s":""} from earlier Fridays ${ub.length>1?"aren't":"isn't"} checked off (${fmt(ubT,true)}).</b>`,sub:"If they're paid, go back and check them off so the balance is right. Not counted as extra money below."});
+    if(diff>50)items.push({cls:"done",ic:"↑",h:`<b>You started this Friday with ${fmt(diff)} more than planned.</b>`,sub:"Money left over from earlier weeks. It's already in the number above, so the steps below put it to work."});
+    else if(diff<-50)items.push({cls:"warn",ic:"↓",h:`<b>You started this Friday ${fmt(-diff)} short of plan.</b>`,sub:"Check for a charge that isn't in the plan or a bill paid but not checked off. If the bank differs, correct it in Bills & settings."});
+}
+  if(c.rec==null)items.push({cls:"warn",ic:"!",h:c.carryBank?`<b>Type what actually came in.</b> The ${fmt(c.expected)} check isn't counted until you do.`:`Type what actually came in. Using the expected ${fmt(c.expected)} for now.`});
+  if(c.list.length){
+    if(c.unpaid.length)items.push({ic:"1",h:`<b>Pay ${c.unpaid.length} bill${c.unpaid.length>1?"s":""}: ${fmt(c.billsDue,true)}</b>`,sub:c.unpaid.slice(0,5).map(x=>`${esc(x.b.n)} by ${md(x.due)}`).join(" · ")+(c.unpaid.length>5?` · +${c.unpaid.length-5} more`:"")});
+    else items.push({cls:"done",ic:"✓",h:`<b>All ${c.list.length} bills paid.</b>`});
+  }
+  items.push(c.hold>0?{ic:"2",h:`<b>Leave ${fmt(c.hold)}</b> in the account for next Friday's bills.`,sub:"Already taken out of the number above."}:{cls:"done",ic:"✓",h:"Nothing to leave for next Friday."});
+  const pool=bk?realLeft+c.capx+c.save:c.left+c.capx+c.save;
+  const capShort=0;
+  const pm=f.who==="A"?(+S.personalA||0):(+S.personalB||0), pl=Math.max(0,pm-monthSum(idx,"personal",f.who));
+  if(pl>0&&!(num(c.w.personal)>0))items.push({ic:"+",h:`<b>Add ${fmt(Math.min(pl,pm/2))} from ${esc(nm(f.who))}'s personal money</b> to the shared account.`,sub:`${esc(nm(f.who))}'s goal: ${fmt(pm)} a month.`});
+  const cp=capPlan(idx);let capSug=0;
+  if(cp&&cp.extra>1){capSug=Math.max(0,Math.min(Math.max(0,pool-c.capx),cp.per));
+    if(capSug>=1)items.push({ic:"3",h:`<b>Pay ${fmt(capSug)} extra to ${TMC()}.</b>`,sub:`Gets it to $0 by ${cp.due?md(cp.due):"the due date"} (${fmt(cp.extra)} to go beyond the minimum).`,use:["capx",c.capx+capSug]});}
+  else if(cp&&c.capx>0)items.push({cls:"done",ic:"✓",h:`<b>${MC()} is on track to $0.</b>`});
+  const afterCap=pool-c.capx-capSug;
+  const saveSug=capShort>1?0:Math.max(0,afterCap-c.save);
+  if(c.save>0&&saveSug<1)items.push({cls:"done",ic:"✓",h:`<b>Moved ${fmt(c.save)} to the House Fund.</b>`});
+  else if(saveSug>=1)items.push({ic:"4",h:`<b>Move ${fmt(saveSug)} to the House Fund.</b>`,sub:"Keep it in savings. Don't spend it on cards unless one is about to lose its 0%.",use:["save",c.save+saveSug]});
+  if(shown<-0.5)items.push({cls:"bad",ic:"!",h:`<b>${fmt(-shown)} short.</b>`,sub:`Move less to the House Fund this week, or use savings. Never skip a bill or the amount for next Friday.`});
+  else if(shown<1&&c.list.length&&!c.unpaid.length)items.push({cls:"done",ic:"✓",h:"<b>Every dollar has a job.</b> You're done for this Friday."});
+  const ul=$("sugg");ul.innerHTML="";
+  items.forEach(it=>{const li=document.createElement("li");li.className=it.cls||"";
+    li.innerHTML=`<span class="ic">${it.ic}</span><div>${it.h}${it.sub?`<div class="sub">${it.sub}</div>`:""}</div>`;
+    if(it.use&&canWrite){const b=document.createElement("button");b.className="use";b.textContent=`Fill in ${fmt(it.use[1])}`;b.onclick=()=>{const w=ensure();w[it.use[0]]=Math.round(it.use[1]*100)/100;save(true);renderWeek();};li.lastElementChild.appendChild(b);}
+    ul.appendChild(li);});
+  // house mini + next 0% deadline
+  const hd=parseDate(S.houseDate),days=hd?Math.round((hd-today())/dayMs):null,fund=fundNow(),goal=+S.houseGoal||0;
+  const up=CARDS.filter(k=>k.end&&parseDate(k.end)>=f.date&&(num(k.bal)||0)>0).sort((a,b)=>parseDate(a.end)-parseDate(b.end))[0];
+  let h=`<b>House Fund: ${fmt(fund)} of ${fmt(goal)}</b>${days!=null?` · ${days>0?days+" days to "+md(hd):"target date reached"}`:""}<div class="meter" style="margin-top:6px"><div style="width:${goal?Math.min(100,fund/goal*100):0}%"></div></div>`;
+  if(up){const ud=parseDate(up.end),dd=Math.round((ud-today())/dayMs);h+=`<div style="margin-top:8px">Next 0% ending: <b>${esc(up.n)}</b>, ${md(ud)} ${ud.getFullYear()} (${dd} days), ${fmt(num(up.bal))} left.</div>`;}
+  $("houseMini").innerHTML=h;
+}
+
+// ---------- house view ----------
+function renderHouse(){
+  const fund=fundNow(),goal=+S.houseGoal||0,hd=parseDate(S.houseDate),days=hd?Math.round((hd-today())/dayMs):null;
+  const months=days!=null?Math.max(1,days/30.4):null, perMo=months?Math.max(0,goal-fund)/months:null;
+  $("houseSub").textContent=hd?`Target: ${hd.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}${days>0?` (${days} days)`:""}`:"Set a target date in Bills & settings.";
+  const p=goal?Math.min(1,fund/goal):0;
+  $("fundBox").innerHTML=`<div class="goal" style="border:0"><div class="gh"><b class="num" style="font-size:1.4rem">${fmt(fund)}</b><span class="num">${Math.round(p*100)}% of ${fmt(goal)}</span></div><div class="gbar"><div style="width:${p*100}%"></div></div>
+    <div class="gmeta"><span>${perMo!=null&&fund<goal?`Needs about ${fmt(perMo)} a month to get there`:"Goal reached"}</span><span>${fmt(+S.houseStart||0)} saved before this plan + weekly adds</span></div></div>
+    <label style="display:grid;gap:4px;font-size:.85rem;font-weight:600;margin-top:10px">Savings right now (before weekly adds)<div class="field" style="max-width:200px"><span>$</span><input id="savingsNow" inputmode="decimal" value="${S.houseStart==null?"":S.houseStart}" ${canWrite?"":"disabled"}></div></label>
+    <div class="muted" style="font-size:.8rem;margin-top:6px">${fund<=(+S.houseStart||0)+1?"This is also your only emergency cushion. Lenders want to see some savings left after closing, so don't plan to spend all of it.":""}</div>`;
+  $("savingsNow").oninput=()=>{S.houseStart=num($("savingsNow").value)||0;saveConfig();clearTimeout(houseT);houseT=setTimeout(()=>{const ae=document.activeElement;if(!(ae&&ae.id==="savingsNow"))renderHouse();},800);};
+  renderDTI();
+  // utilization
+  const rc0=capBalEnd(curIdx()),balOf=k=>(rc0!=null&&k===capxCard())?rc0:num(k.bal);let bal=0,lim=0,missing=0;CARDS.forEach(k=>{const b=balOf(k)||0,l=num(k.limit);if(l){bal+=b;lim+=l;}else if(b>0)missing++;});
+  const u=lim?bal/lim:null, cls=u==null?"":u<=.1?"var(--good)":u<=.3?"var(--warn)":"var(--bad)";
+  const worst=CARDS.map(k=>({k,u:num(k.limit)?(balOf(k)||0)/num(k.limit):null})).filter(x=>x.u!=null).sort((a,b)=>b.u-a.u)[0];
+  $("utilBox").innerHTML=u==null?`<div class="muted">Add card limits in the table below to see this.</div>`:
+    `<div class="goal" style="border:0"><div class="gh"><b class="num" style="font-size:1.4rem;color:${cls}">${Math.round(u*100)}%</b><span class="num">${fmt(bal)} of ${fmt(lim)} limits</span></div>
+     <div class="gbar"><div style="width:${Math.min(100,u*100)}%;background:${cls}"></div></div>
+     <div class="gmeta"><span>${u<=.3?"Under 30%. Good.":`To get under 30%: pay down about ${fmt(bal-lim*.3)}`}</span><span>${worst?`Highest: ${esc(worst.k.n)} ${Math.round(worst.u*100)}%`:""}</span></div>
+     ${missing?`<div class="muted" style="font-size:.8rem;margin-top:6px">${missing} card${missing>1?"s":""} with a balance ${missing>1?"have":"has"} no limit entered, so ${missing>1?"they're":"it's"} left out.</div>`:""}</div>`;
+  // checklist
+  const cl=$("checklist");cl.innerHTML="";
+  CHECK.forEach((it,i)=>{const id="ck_"+i,on=!!checks[it.id];const row=document.createElement("div");row.className="bill"+(on?" paid":"");row.style.gridTemplateColumns="28px minmax(0,1fr)";
+    row.innerHTML=`<input type="checkbox" id="${id}" ${on?"checked":""} ${canWrite?"":"disabled"}><label for="${id}" style="min-width:0;cursor:pointer"><div class="nm">${esc(it.t)}</div>${it.d?`<div class="due">${esc(it.d)}</div>`:""}</label>`;
+    row.querySelector("input").onchange=e=>{checks={...checks,[it.id]:e.target.checked};saveDoc("v2/checks",()=>({...checks}));renderHouse();};cl.appendChild(row);});
+  // card table
+  const runCap=capBalEnd(curIdx());
+  const rows=CARDS.map((k,i)=>{const isCap=runCap!=null&&k===capxCard();if(isCap)k={...k,bal:Math.round(runCap*100)/100,note:"Running balance from Bills & settings"};const e=parseDate(k.end),dd=e?Math.round((e-today())/dayMs):null,b=num(k.bal)||0,l=num(k.limit);
+    const st=(k.bal==null||k.bal==="")?'<span class="muted">Add balance</span>':b<=0?'<span class="st done">Paid off</span>':(dd==null?'<span class="muted">—</span>':dd<0?'<span class="pill soon" style="margin:0">0% ended</span>':dd<=60?`<span class="pill soon" style="margin:0">${dd} days</span>`:`<span class="muted">${dd} days</span>`);
+    return `<tr><td><b>${esc(k.n)}</b>${k.note?`<div class="muted" style="font-size:.75rem">${esc(k.note)}</div>`:""}</td>
+      <td><div class="field" style="max-width:120px"><span>$</span><input data-i="${i}" data-f="bal" inputmode="decimal" value="${k.bal==null?"":k.bal}" ${canWrite&&!isCap?"":"disabled"}></div></td>
+      <td><div class="field" style="max-width:120px"><span>$</span><input data-i="${i}" data-f="limit" inputmode="decimal" placeholder="limit" value="${k.limit==null?"":k.limit}" ${canWrite?"":"disabled"}></div></td>
+      <td class="num">${l?Math.round(b/l*100)+"%":""}</td><td>${e?e.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"No 0%"}</td><td>${st}</td></tr>`;}).join("");
+  $("cardTable").innerHTML=`<table style="width:100%;border-collapse:collapse;min-width:640px;font-size:.9rem"><thead><tr class="label" style="text-align:left"><th style="padding:6px 8px 6px 0">Card</th><th>Balance</th><th>Limit</th><th>Used</th><th>0% ends</th><th>Time left</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $("cardTable").querySelectorAll("td").forEach(td=>{td.style.padding="8px 8px 8px 0";td.style.borderTop="1px solid var(--line)";td.style.verticalAlign="middle";});
+  $("cardTable").querySelectorAll("input").forEach(inp=>inp.oninput=()=>{const i=+inp.dataset.i;CARDS[i]={...CARDS[i],[inp.dataset.f]:num(inp.value)};saveConfig($("cardSaved"));renderHouseLite();});
+}
+function dtiKind(b){if(b.dti)return b.dti;if(b.freq==="weekly")return "no";if(b.tag==="card")return "debt";if(/mortgage|rent/i.test(b.n))return "home";if(/loan|payment|affirm|sallie|financ/i.test(b.n))return "debt";return "no";}
+function renderDTI(){
+  const box=$("dtiInputs");
+  if(!box.dataset.built){box.dataset.built="1";
+    box.innerHTML=[["grossA",`<span><span class="nmA2"></span>'s gross monthly income</span>`],["grossB",`<span><span class="nmB2"></span>'s gross monthly income</span>`],["newPayment","<span>New house payment (estimate, with taxes & insurance)</span>"]]
+      .map(([k,l])=>`<label>${l}<div class="field"><span>$</span><input id="dti_${k}" inputmode="decimal" placeholder="${k==="newPayment"?"e.g. 2500":"before taxes"}" ${canWrite?"":"disabled"}></div></label>`).join("")+
+      `<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="dti_keep" style="width:20px;height:20px;accent-color:var(--accent)" ${canWrite?"":"disabled"}> We'll keep paying our current mortgage too</label>
+       <div class="muted" style="font-size:.78rem">Gross monthly = yearly salary ÷ 12, or one paycheck before taxes × 26 ÷ 12.</div>`;
+    ["grossA","grossB","newPayment"].forEach(k=>{const i=$("dti_"+k);i.oninput=()=>{S[k]=num(i.value);saveConfig($("dtiSaved"));renderDTIOut();};});
+    $("dti_keep").onchange=e=>{S.keepCurrent=e.target.checked;saveConfig($("dtiSaved"));renderDTIOut();};}
+  document.querySelectorAll(".nmA2").forEach(e=>e.textContent=S.nameA);document.querySelectorAll(".nmB2").forEach(e=>e.textContent=S.nameB);
+  ["grossA","grossB","newPayment"].forEach(k=>setVal("dti_"+k,S[k]));$("dti_keep").checked=!!S.keepCurrent;
+  renderDTIOut();
+}
+function renderDTIOut(){
+  const inc=(num(S.grossA)||0)+(num(S.grossB)||0),np=num(S.newPayment)||0;
+  const debts=BILLS.filter(b=>dtiKind(b)==="debt").map(b=>({n:b.n,a:+b.a||0})).sort((a,b)=>b.a-a.a);
+  const cur=BILLS.filter(b=>dtiKind(b)==="home").reduce((s,b)=>s+(+b.a||0),0);
+  const other=debts.reduce((s,d)=>s+d.a,0)+(S.keepCurrent?cur:0);
+  const out=$("dtiOut");
+  const list=()=>`<div class="dlist">${debts.map(d=>`<div><span>${esc(d.n)}</span><span class="num">${fmt(d.a,true)}${inc?" · "+(d.a/inc*100).toFixed(1)+"%":""}</span></div>`).join("")}${S.keepCurrent&&cur?`<div><span>Current mortgage</span><span class="num">${fmt(cur,true)}${inc?" · "+(cur/inc*100).toFixed(1)+"%":""}</span></div>`:""}</div>`;
+  if(!inc){out.innerHTML=`<div class="muted">Type your gross monthly incomes to see your ratios.</div><div class="ratio" style="margin-top:10px"><b>Monthly debts counted: <span class="num">${fmt(other,true)}</span></b>${list()}</div>`;return;}
+  const now=(other+(S.keepCurrent?0:cur))/inc,front=np/inc,back=(np+other)/inc;
+  const pos=r=>Math.min(100,r/0.5*100);
+  const band=r=>r<=0.36?["var(--good)","Comfortable"]:r<=0.43?["var(--warn)","OK for most loans"]:r<=0.5?["var(--bad)","Only some loans allow this"]:["var(--bad)","Too high for most loans"];
+  const maxPay=Math.max(0,inc*0.43-other),maxUsda=Math.max(0,Math.min(inc*0.29,inc*0.41-other));
+  const row=(t,r,sub)=>{const [c,l]=band(r);return `<div class="ratio"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${t}</b><span><b class="num" style="color:${c}">${(r*100).toFixed(1)}%</b> <span class="muted" style="font-size:.8rem">${l}</span></span></div><div class="scale"><i style="left:${pos(r)}%"></i></div><div class="gmeta"><span>${sub}</span><span>36% · 43% · 50%</span></div></div>`;};
+  out.innerHTML=row("Today",now,`${fmt(other+(S.keepCurrent?0:cur),true)} of ${fmt(inc)} a month`)+
+    (np?row("Housing only (front-end)",front,"Many lenders like 28 to 31% or less")+row("All debts with the new house (back-end)",back,"Conventional often up to 45%, FHA around 43%, USDA 41%"):`<div class="ratio muted" style="font-size:.85rem">Add a new house payment estimate to see the ratios with the new home.</div>`)+
+    `<div class="ratio"><b>Most you could pay for the new house</b><div class="dlist"><div><span>To stay at 43% total</span><b class="num">${fmt(maxPay)}/mo</b></div><div><span>USDA limits (29% housing, 41% total)</span><b class="num">${fmt(maxUsda)}/mo</b></div></div></div>
+    <div class="ratio"><b>Monthly debts counted: <span class="num">${fmt(other,true)}</span></b>${list()}
+    <div class="muted" style="font-size:.78rem;margin-top:6px">Paying a debt off removes its payment from this list. Card minimums count even on 0% cards. Lenders may calculate it differently, so ask yours.</div></div>`;
+}
+let houseT;function renderHouseLite(){clearTimeout(houseT);houseT=setTimeout(()=>{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#cardTable")){const id=ae.dataset.i+":"+ae.dataset.f;renderHouse();const n=document.querySelector(`#cardTable input[data-i="${id.split(":")[0]}"][data-f="${id.split(":")[1]}"]`);if(n){n.focus();const v=n.value;n.value="";n.value=v;}}else renderHouse();},600);}
+
+// ---------- settings ----------
+const SET_FIELDS=[["nameA","Person A name","text"],["nameB","Person B name","text"],["payA","Person A deposit to shared (every 2 wks)","money"],["payB","Person B deposit to shared (every 2 wks)","money"],
+ ["mainCard","Everyday card name","text"],["mainDue","Everyday card due day (1-31)","day"],["cap","Everyday card monthly cap (incl. bills on it)","money"],["capxBills","Bills charged to the everyday card per month","money"],
+ ["personalA","Person A personal money to House Fund per month","money"],["personalB","Person B personal money to House Fund per month","money"],
+ ["houseGoal","House Fund goal","money"],["houseDate","Target date (YYYY-MM-DD)","text"]];
+function buildSettings(){
+  const g=$("setGrid");g.innerHTML="";
+  SET_FIELDS.forEach(([k,label,t])=>{const l=document.createElement("label");
+    l.innerHTML=t==="text"?`${esc(label)}<input class="txt" id="set_${k}" ${canWrite?"":"disabled"}>`:`${esc(label)}<div class="field"><span>${t==="day"?"#":"$"}</span><input id="set_${k}" inputmode="decimal" ${canWrite?"":"disabled"}></div>`;
+    g.appendChild(l);const inp=l.querySelector("input");inp.value=S[k]==null?"":S[k];
+    inp.oninput=()=>{S[k]=t==="text"?(inp.value||DEF[k]):(num(inp.value)??DEF[k]);saveConfig($("setSaved"));applyLabels();renderWeek();};});
+}
+function buildBillEditor(){
+  const box=$("billEditor");
+  const rows=BILLS.map((b,i)=>`<tr><td><input class="txt" data-i="${i}" data-f="n" value="${esc(b.n)}" style="width:100%;min-width:150px" ${canWrite?"":"disabled"}></td>
+    <td><div class="field" style="max-width:110px"><span>$</span><input data-i="${i}" data-f="a" inputmode="decimal" value="${b.a}" ${canWrite?"":"disabled"}></div></td>
+    <td><select class="txt" data-i="${i}" data-f="freq" ${canWrite?"":"disabled"}><option value="monthly" ${b.freq!=="weekly"?"selected":""}>Monthly</option><option value="weekly" ${b.freq==="weekly"?"selected":""}>Every Friday</option></select></td>
+    <td><div class="field" style="max-width:80px;${b.freq==="weekly"?"opacity:.4":""}"><span>day</span><input data-i="${i}" data-f="day" inputmode="numeric" value="${b.freq==="weekly"?"":(b.day||"")}" ${canWrite&&b.freq!=="weekly"?"":"disabled"}></div></td>
+    <td><select class="txt" data-i="${i}" data-f="dti" ${canWrite?"":"disabled"}><option value="no" ${dtiKind(b)==="no"?"selected":""}>No</option><option value="debt" ${dtiKind(b)==="debt"?"selected":""}>Debt</option><option value="home" ${dtiKind(b)==="home"?"selected":""}>Current mortgage</option></select></td>
+    <td><button class="signout" data-del="${i}" type="button" ${canWrite?"":"disabled"} aria-label="Remove ${esc(b.n)}">Remove</button></td></tr>`).join("");
+  box.innerHTML=`<table style="width:100%;border-collapse:collapse;min-width:700px;font-size:.9rem"><thead><tr class="label" style="text-align:left"><th style="padding:6px 8px 6px 0">Bill</th><th>Amount</th><th>How often</th><th>Due day</th><th>Counts in DTI</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  box.querySelectorAll("td").forEach(td=>{td.style.padding="6px 8px 6px 0";td.style.borderTop="1px solid var(--line)";});
+  box.querySelectorAll("[data-f]").forEach(el=>{const ev=el.tagName==="SELECT"?"onchange":"oninput";el[ev]=()=>{const i=+el.dataset.i,f=el.dataset.f;let v=el.value;if(f==="a")v=num(v)??0;if(f==="day")v=Math.max(1,Math.min(31,num(v)||1));BILLS[i]={...BILLS[i],[f]:v};saveConfig($("billSaved"));buildSchedule();renderWeek();if(f==="freq")buildBillEditor();};});
+  box.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{const i=+el.dataset.del;if(el.dataset.confirm!=="1"){el.dataset.confirm="1";el.textContent="Tap again to remove";return;}BILLS.splice(i,1);saveConfig($("billSaved"),true);buildSchedule();buildBillEditor();renderWeek();});
+}
+$("addBill").onclick=()=>{BILLS.push({id:"b"+Date.now().toString(36),n:"New bill",a:0,freq:"monthly",day:1});saveConfig($("billSaved"),true);buildSchedule();buildBillEditor();renderWeek();};
+function applyLabels(){document.querySelectorAll(".lblMain").forEach(e=>{const t=e.textContent;e.textContent=/^[A-Z]/.test(t)?S.mainCard.charAt(0).toUpperCase()+S.mainCard.slice(1):S.mainCard;});}
+
+// ---------- saving ----------
+function ensure(){const k=key(fridays[idx].date);weeks[k]={...(weeks[k]||{})};return weeks[k];}
+function save(now){const k=key(fridays[idx].date);saveDoc("v2weeks/"+k,()=>({...weeks[k],updatedAt:new Date().toISOString()}),null,now);}
+function saveConfig(el,now){saveDoc("v2/config",()=>({settings:{...S},bills:BILLS,cards:CARDS,checklist:CHECK,updatedAt:new Date().toISOString()}),el,now);}
+function saveDoc(path,get,el,now){if(!db||!canWrite)return;clearTimeout(pendingTimers[path]);pendingTimers[path]=setTimeout(()=>flush(path,get,el),now?50:700);}
+async function flush(path,get,el){delete pendingTimers[path];if(writing[path]){queued[path]=[get,el];return;}writing[path]=true;setStatus("Saving…");
+  try{await db.doc(path).set(get());setStatus("Saved for both of you");if(el)el.textContent="Saved";}
+  catch(e){if(e&&e.code==="permission-denied"){canWrite=false;setStatus("View only: can't save",true);}else setStatus("Couldn't save. Check your connection.",true);}
+  writing[path]=false;if(queued[path]){const [g,s]=queued[path];delete queued[path];flush(path,g,s);}}
+function setStatus(t,w){const s=$("syncStatus");s.textContent=t;s.classList.toggle("warn",!!w);}
+const busy=p=>!!pendingTimers[p]||!!writing[p];
+
+// ---------- views ----------
+function show(v){["week","house","settings"].forEach(x=>{$("view-"+x).hidden=x!==v;$("tab-"+x).setAttribute("aria-selected",String(x===v));});if(v==="house")renderHouse();if(v==="settings"){buildBillEditor();buildSettings();buildAnchor();buildCapStart();}}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>show(t.dataset.view));
+$("prevWk").onclick=()=>{if(idx>0){idx--;renderWeek();}};
+$("nextWk").onclick=()=>{if(idx<fridays.length-1){idx++;renderWeek();}};
+$("todayWk").onclick=()=>{idx=defaultIdx();renderWeek();};
+["received","capx","save","personal"].forEach(id=>{$(id).oninput=()=>{const w=ensure(),v=num($(id).value);if(v==null)delete w[id];else w[id]=v;save();refresh();clearTimeout(stripT);stripT=setTimeout(renderStrip,300);};});
+let stripT;
+$("note").oninput=()=>{const w=ensure();w.note=$("note").value;save();};
+function applyConfig(d){S={...DEF,...(d.settings||{})};BILLS=(d.bills||[]).map(b=>({...b}));CARDS=(d.cards||[]).map(c=>({...c}));CHECK=d.checklist||[];buildSchedule();applyLabels();}
+
+// ---------- firebase ----------
+firebase.initializeApp({
+  apiKey:"AIzaSyAaw-wdoMeYzMBWt7lKOQIgpJH6ywLWldI",
+  authDomain:"finance-2382b.firebaseapp.com",
+  projectId:"finance-2382b",
+  storageBucket:"finance-2382b.firebasestorage.app",
+  messagingSenderId:"219496956363",
+  appId:"1:219496956363:web:a9b42071636092590a364e"
+});
+const auth=firebase.auth(),fs=firebase.firestore();let unsubs=[];
+function gate(w){["login","setup","loading"].forEach(id=>$(id).hidden=id!==w);$("gateWrap").hidden=!w;$("app").hidden=!!w;}
+$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginErr").textContent="";$("loginBtn").disabled=true;
+  try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("pw").value);}
+  catch(err){$("loginErr").textContent=err&&/credential|password|user-not-found/.test(err.code||"")?"Email or password didn't match. Try again.":"Couldn't sign in: "+(err&&err.message||"unknown error");}
+  $("loginBtn").disabled=false;};
+$("signOut").onclick=()=>auth.signOut();
+$("setupFile").onchange=async()=>{const f=$("setupFile").files[0];if(f)$("setupText").value=await f.text();};
+$("setupBtn").onclick=async()=>{$("setupErr").textContent="";let d;try{d=JSON.parse($("setupText").value);}catch(e){$("setupErr").textContent="That doesn't look like the setup file.";return;}
+  if(!d.config||!d.config.bills){$("setupErr").textContent="This isn't the House Plan setup file.";return;}
+  $("setupBtn").disabled=true;
+  try{const b=fs.batch();b.set(fs.doc("v2/config"),d.config);b.set(fs.doc("v2/checks"),d.checks||{});await b.commit();}
+  catch(e){$("setupErr").textContent=e&&e.code==="permission-denied"?"This account isn't allowed to save.":"Couldn't save: "+(e&&e.message||"unknown error");}
+  $("setupBtn").disabled=false;};
+auth.onAuthStateChanged(user=>{
+  unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];loaded=false;
+  if(!user){db=null;gate("login");return;}
+  gate("loading");db=fs;canWrite=true;
+  unsubs.push(fs.doc("v2/config").onSnapshot(sn=>{
+    if(!sn.exists){gate("setup");return;}
+    if(busy("v2/config")&&loaded)return;
+    applyConfig(sn.data());
+    if(!loaded){loaded=true;idx=defaultIdx();gate(null);}
+    renderWeek();if(!$("view-house").hidden)renderHouse();
+    if(!$("view-settings").hidden){const ae=document.activeElement;if(!(ae&&ae.closest&&ae.closest("#view-settings"))){buildBillEditor();buildSettings();}}
+  },err=>{gate("login");$("loginErr").textContent=err&&err.code==="permission-denied"?"This account doesn't have access.":"Couldn't load data.";}));
+  unsubs.push(fs.collection("v2weeks").onSnapshot(snap=>{snap.docs.forEach(d=>{if(busy("v2weeks/"+d.id))return;weeks[d.id]={...d.data()};});
+    if(!snap.metadata.fromCache&&!Object.keys(pendingTimers).length)setStatus("Saved for both of you");
+    if(!loaded)return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#bills"))refresh();else renderWeek();},()=>setStatus("Saved data unavailable right now.",true)));
+  unsubs.push(fs.collection("v2capx").onSnapshot(snap=>{snap.docs.forEach(d=>{if(busy("v2capx/"+d.id))return;capxCycles[d.id]={...d.data()};});if(!loaded)return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#bills"))refresh();else renderWeek();},()=>{}));
+  unsubs.push(fs.doc("v2/bank").onSnapshot(sn=>{if(busy("v2/bank"))return;bank=sn.exists?{...sn.data()}:{};if(loaded){renderWeek();const ae=document.activeElement;if(!$("view-settings").hidden&&!(ae&&ae.closest&&ae.closest("#view-settings")))buildAnchor();}},()=>{}));
+  unsubs.push(fs.collection("v2month").onSnapshot(snap=>{snap.docs.forEach(d=>{if(busy("v2month/"+d.id))return;months[d.id]={...d.data()};});if(loaded){const ae=document.activeElement;if(!(ae&&ae.id==="spSpent"))renderSpend();}},()=>{}));
+  unsubs.push(fs.doc("v2/capxStart").onSnapshot(sn=>{if(busy("v2/capxStart"))return;capStart=sn.exists?{...sn.data()}:{};if(loaded){renderWeek();const ae=document.activeElement;if(!$("view-settings").hidden&&!(ae&&ae.closest&&ae.closest("#view-settings")))buildCapStart();}},()=>{}));
+  unsubs.push(fs.doc("v2/checks").onSnapshot(sn=>{if(busy("v2/checks"))return;checks=sn.exists?{...sn.data()}:{};if(loaded&&!$("view-house").hidden)renderHouse();},()=>{}));
+});
+})();
+</script>
+</body>
+</html>
