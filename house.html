@@ -282,7 +282,7 @@ textarea.txt{width:100%;min-height:54px;resize:vertical;font:inherit;color:var(-
 
         <div class="card">
           <div class="step"><span class="stepn">2</span><h2>Bills to pay this Friday</h2><span class="muted num" id="billsSum" style="margin-left:auto"></span></div>
-          <div class="muted" style="font-size:.82rem;margin:-6px 0 6px">Each bill shows up on the last Friday at least 2 days before it's due.</div>
+          <div class="muted" style="font-size:.82rem;margin:-6px 0 6px" id="leadNote"></div>
           <div id="bills"></div>
         </div>
 
@@ -389,7 +389,7 @@ textarea.txt{width:100%;min-height:54px;resize:vertical;font:inherit;color:var(-
 (function(){
 "use strict";
 const FIRST_FRIDAY=new Date(2026,10,13), LAST_FRIDAY=new Date(2029,11,28), dayMs=86400000;
-const DEF={nameA:"Person A",nameB:"Person B",payA:0,payB:0,mainCard:"everyday card",mainApp:"card",mainDue:15,cap:0,capxBills:0,personalA:0,personalB:0,firstCarry:0,houseGoal:20000,houseStart:0,houseDate:"2027-06-30",ef:0,grossA:null,grossB:null,newPayment:null,keepCurrent:false,capxMinPct:1,capxApr:25};
+const DEF={nameA:"Person A",nameB:"Person B",payA:0,payB:0,mainCard:"everyday card",mainApp:"card",mainDue:15,cap:0,capxBills:0,personalA:0,personalB:0,firstCarry:0,houseGoal:20000,houseStart:0,houseDate:"2027-06-30",ef:0,grossA:null,grossB:null,newPayment:null,keepCurrent:false,capxMinPct:1,capxApr:25,leadDays:7};
 let S={...DEF}, BILLS=[], CARDS=[], CHECK=[], checks={};
 let weeks={}, capxCycles={}, bank={}, months={}, capStart={}, db=null, canWrite=true, loaded=false;
 const pendingTimers={}, writing={}, queued={};
@@ -436,7 +436,7 @@ function buildSchedule(){
     if(b.freq==="weekly"){fridays.forEach((f,i)=>SCHED[i].push({b,due:f.date,i}));return;}
     const day=+b.day||1;
     for(let y=2026,m=10;y<2030;m++){if(m>11){m=0;y++;}if(y>=2030)break;
-      const due=dueIn(y,m,day), pd=due.getTime()-2*dayMs, k=Math.floor((pd-first)/(7*dayMs)+1e-9);
+      const due=dueIn(y,m,day), pd=due.getTime()-Math.max(0,+S.leadDays||0)*dayMs, k=Math.floor((pd-first)/(7*dayMs)+1e-9);
       if(k>=0&&k<fridays.length)SCHED[k].push({b,due,i:k});}
   });
   SCHED.forEach(l=>l.sort((x,y)=>x.due-y.due));
@@ -509,6 +509,7 @@ function renderWeek(){
   $("expected").textContent=fmt(c.expected);
   setVal("received",c.rec);setVal("capx",c.w.capx);setVal("save",c.w.save);setVal("personal",c.w.personal);setVal("note",c.w.note||"");
   ["received","capx","save","personal","note"].forEach(id=>$(id).disabled=!canWrite);
+  $("leadNote").textContent=`Each bill shows up on the last Friday at least ${+S.leadDays||0} days before it's due. Change this in Bills & settings.`;
   renderBills(c);renderStrip();refresh();
 }
 function renderBank(c){
@@ -716,7 +717,7 @@ function renderDTIOut(){
 let houseT;function renderHouseLite(){clearTimeout(houseT);houseT=setTimeout(()=>{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#cardTable")){const id=ae.dataset.i+":"+ae.dataset.f;renderHouse();const n=document.querySelector(`#cardTable input[data-i="${id.split(":")[0]}"][data-f="${id.split(":")[1]}"]`);if(n){n.focus();const v=n.value;n.value="";n.value=v;}}else renderHouse();},600);}
 
 // ---------- settings ----------
-const SET_FIELDS=[["nameA","Person A name","text"],["nameB","Person B name","text"],["payA","Person A deposit to shared (every 2 wks)","money"],["payB","Person B deposit to shared (every 2 wks)","money"],
+const SET_FIELDS=[["leadDays","Pay bills at least this many days before they're due","day"],["nameA","Person A name","text"],["nameB","Person B name","text"],["payA","Person A deposit to shared (every 2 wks)","money"],["payB","Person B deposit to shared (every 2 wks)","money"],
  ["mainCard","Everyday card name","text"],["mainDue","Everyday card due day (1-31)","day"],["cap","Everyday card monthly cap (incl. bills on it)","money"],["capxBills","Bills charged to the everyday card per month","money"],
  ["personalA","Person A personal money to House Fund per month","money"],["personalB","Person B personal money to House Fund per month","money"],
  ["houseGoal","House Fund goal","money"],["houseDate","Target date (YYYY-MM-DD)","text"]];
@@ -725,7 +726,7 @@ function buildSettings(){
   SET_FIELDS.forEach(([k,label,t])=>{const l=document.createElement("label");
     l.innerHTML=t==="text"?`${esc(label)}<input class="txt" id="set_${k}" ${canWrite?"":"disabled"}>`:`${esc(label)}<div class="field"><span>${t==="day"?"#":"$"}</span><input id="set_${k}" inputmode="decimal" ${canWrite?"":"disabled"}></div>`;
     g.appendChild(l);const inp=l.querySelector("input");inp.value=S[k]==null?"":S[k];
-    inp.oninput=()=>{S[k]=t==="text"?(inp.value||DEF[k]):(num(inp.value)??DEF[k]);saveConfig($("setSaved"));applyLabels();renderWeek();};});
+    inp.oninput=()=>{S[k]=t==="text"?(inp.value||DEF[k]):(num(inp.value)??DEF[k]);saveConfig($("setSaved"));applyLabels();if(k==="leadDays"||k==="mainDue")buildSchedule();renderWeek();};});
 }
 function buildBillEditor(){
   const box=$("billEditor");
