@@ -551,18 +551,18 @@ function renderSpend(){
   const now=today(),f=fridays[idx].date,ref=sameMonth(f,now)?now:new Date(f.getFullYear(),f.getMonth()+1,0);
   const mk=ref.getFullYear()+"-"+String(ref.getMonth()+1).padStart(2,"0"),dim=new Date(ref.getFullYear(),ref.getMonth()+1,0).getDate();
   let wsum=0,any=false;fridays.forEach(fr=>{if(fr.date.getFullYear()===ref.getFullYear()&&fr.date.getMonth()===ref.getMonth()){const v=num((weeks[key(fr.date)]||{}).spend);if(v!=null){wsum+=v;any=true;}}});
-  const legacy=num((months[mk]||{}).spent);if(legacy!=null){wsum+=legacy;any=true;}
-  const budget=Math.max(0,(+S.cap||0)-(+S.capxBills||0)),spent=any?wsum:null,sp=spent||0,remain=budget-sp;
+  const balNow=sameMonth(f,now)?capBalEnd(curIdx()):null,useBal=balNow!=null;
+  const budget=useBal?Math.max(0,+S.cap||0):Math.max(0,(+S.cap||0)-(+S.capxBills||0)),spent=useBal?balNow:(any?wsum:null),sp=spent||0,remain=budget-sp;
   const daysLeft=dim-ref.getDate()+1,pace=ref.getDate()/dim;
-  $("spMonth").textContent=ref.toLocaleDateString("en-US",{month:"long",year:"numeric"})+" · bills on the card already set aside";
+  $("spMonth").textContent=ref.toLocaleDateString("en-US",{month:"long",year:"numeric"})+(useBal?` · based on the card balance (limit includes ${fmt(+S.capxBills||0)} of bills on the card)`:" · bills on the card already set aside");
   $("spDays").textContent=sameMonth(f,now)?`${daysLeft} day${daysLeft>1?"s":""} left`:"month view";
   $("spRemain").textContent=fmt(remain);$("spRemain").style.color=remain<0?"var(--bad)":"";
   $("spBudget").textContent=fmt(budget);setVal("spSpent",wk(idx).spend);$("spSpent").disabled=!canWrite;
-  $("spWeekLbl").textContent=`Spent this week (${md(f)})`;$("spMonthTot").textContent=`${fmt(sp,true)} spent in ${ref.toLocaleDateString("en-US",{month:"long"})}${legacy?` (incl. ${fmt(legacy)} entered earlier)`:""}`;
+  $("spWeekLbl").textContent=`Spent this week (${md(f)})`;$("spMonthTot").textContent=useBal?`Card balance now: ${fmt(balNow,true)}. Each week's amount adds to it.`:`${fmt(sp,true)} spent in ${ref.toLocaleDateString("en-US",{month:"long"})}`;
   const fill=$("spFill");fill.style.width=Math.min(100,budget?sp/budget*100:0)+"%";fill.className=sp>budget*pace+1?"over":"";
   $("spPace").style.left=(pace*100)+"%";
   const ideal=budget*pace;
-  $("spPaceTxt").textContent=spent==null?"Add what you spent each week":(sp<=ideal?`${fmt(ideal-sp)} under pace`:`${fmt(sp-ideal)} over pace`);
+  $("spPaceTxt").textContent=spent==null?"Add what you spent each week":useBal?(sp<=ideal?`${fmt(ideal-sp)} under pace (balance ${fmt(sp)})`:`${fmt(sp-ideal)} over pace (balance ${fmt(sp)})`):(sp<=ideal?`${fmt(ideal-sp)} under pace`:`${fmt(sp-ideal)} over pace`);
   const td=remain>0?remain/daysLeft:0;$("spToday").textContent=fmt(td,true);
   $("spNote").textContent=spent==null?"The line marks where spending should be by today.":(remain<=0?"Budget is used up. Anything more this month comes out of savings.":`${fmt(remain)} spread over ${daysLeft} day${daysLeft>1?"s":""}. The line marks where spending should be by today.`);
   $("spSpent").oninput=()=>{const w=ensure(),v=num($("spSpent").value);if(v==null)delete w.spend;else w.spend=v;save();clearTimeout(spT);spT=setTimeout(refresh,300);};
